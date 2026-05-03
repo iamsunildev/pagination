@@ -1,26 +1,33 @@
 import {useState} from "react";
 import "./App.css";
 import Pagination from "./components/pagination";
-import DATA from "./data/data.json";
+
+interface IUserData {
+	id: number;
+	email: string;
+}
 
 function App() {
-	const [data, setData] = useState(DATA);
+	const [users, setUsers] = useState<IUserData[]>([]);
+	const [total, setTotal] = useState(0);
 
-	const handlePaginate = (startPage: number, endPage: number) => {
-		const slicedData = DATA.slice(startPage, endPage);
-		setData(slicedData);
+	const fetchData = async (offset: number, limit: number) => {
+		const response = await fetch(`https://dummyjson.com/users?limit=${limit}&skip=${offset}`);
+		const userData = await response.json();
+		setUsers(userData.users);
+		setTotal(userData.total);
 	};
 
 	return (
 		<div className="flex flex-col gap-10">
 			<div className="w-100 h-70 overflow-y-scroll">
-				{data.map((each) => (
+				{users.map((each) => (
 					<div key={each.id}>
 						{each.id}. {each.email}
 					</div>
 				))}
 			</div>
-			<Pagination total_data={DATA.length} onChange={handlePaginate} />
+			<Pagination totalItems={total} onChange={fetchData} />
 		</div>
 	);
 }

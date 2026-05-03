@@ -1,10 +1,12 @@
 import {useEffect, useState} from "react";
-import Container from "./container";
+import PaginationButton from "./PaginationButton";
 
 interface PaginationProps {
-	total_data: number;
-	onChange: (startPage: number, endPage: number) => void;
+	totalItems: number;
+	onChange: (offset: number, limit: number) => void;
 }
+
+const PAGE_WINDOW = 2;
 
 const LIMIT_OPTIONS = [
 	{
@@ -25,50 +27,59 @@ const LIMIT_OPTIONS = [
 	},
 ];
 
-const Pagination: React.FC<PaginationProps> = ({total_data, onChange}) => {
+const Pagination: React.FC<PaginationProps> = ({totalItems, onChange}) => {
 	const [currentPage, setCurrentPage] = useState(1);
 	const [limit, setLimit] = useState(25);
-	const totalPages = total_data / limit;
+	const totalPages = Math.ceil(totalItems / limit);
 
 	useEffect(() => {
-		onChange(currentPage * limit - limit, currentPage * limit);
-	}, []);
+		const offset = currentPage - 1 - limit;
+		onChange(offset, limit);
+	}, [currentPage, limit, onChange]);
 
-	const switchPageHandler = (value: number) => {
+	const handlePageChange = (value: number) => {
 		if (value <= 0 || value > totalPages) return;
 		setCurrentPage(value);
-		onChange(value * limit - limit, value * limit);
 	};
 
 	const handleLimitChange = (newLimit: number) => {
 		setLimit(newLimit);
 		setCurrentPage(1);
-		onChange(1 * newLimit - newLimit, 1 * newLimit);
 	};
+
+	if (!totalItems) {
+		return null;
+	}
+
+	const visiblePages = [];
+	for (let i = Math.max(1, currentPage - PAGE_WINDOW); i <= Math.min(totalPages, currentPage + PAGE_WINDOW); i++) {
+		visiblePages.push(i);
+	}
 
 	return (
 		<div className="flex gap-2">
-			<Container value="<<" onClickHandler={() => switchPageHandler(1)} />
-			<Container value="<" onClickHandler={() => switchPageHandler(currentPage - 1)} />
+			<PaginationButton value="<<" onClickHandler={() => handlePageChange(1)} />
+			<PaginationButton
+				value="<"
+				disabled={currentPage === 1}
+				onClickHandler={() => handlePageChange(currentPage - 1)}
+			/>
 
-			{currentPage - 2 >= 1 && (
-				<Container value={currentPage - 2} onClickHandler={() => switchPageHandler(currentPage - 2)} />
-			)}
-			{currentPage - 1 >= 1 && (
-				<Container value={currentPage - 1} onClickHandler={() => switchPageHandler(currentPage - 1)} />
-			)}
+			{visiblePages.map((page) => (
+				<PaginationButton
+					key={page}
+					value={page}
+					active={page === currentPage}
+					onClickHandler={() => handlePageChange(page)}
+				/>
+			))}
 
-			<Container value={currentPage} active={true} onClickHandler={() => switchPageHandler(currentPage)} />
-
-			{currentPage + 1 <= totalPages && (
-				<Container value={currentPage + 1} onClickHandler={() => switchPageHandler(currentPage + 1)} />
-			)}
-			{currentPage + 2 <= totalPages && (
-				<Container value={currentPage + 2} onClickHandler={() => switchPageHandler(currentPage + 2)} />
-			)}
-
-			<Container value=">" onClickHandler={() => switchPageHandler(currentPage + 1)} />
-			<Container value=">>" onClickHandler={() => switchPageHandler(totalPages)} />
+			<PaginationButton
+				value=">"
+				disabled={currentPage === totalPages}
+				onClickHandler={() => handlePageChange(currentPage + 1)}
+			/>
+			<PaginationButton value=">>" onClickHandler={() => handlePageChange(totalPages)} />
 
 			<div className="flex justify-center items-center pl-3 border">
 				<select value={limit} onChange={(e) => handleLimitChange(Number.parseInt(e.target.value))}>
@@ -84,3 +95,20 @@ const Pagination: React.FC<PaginationProps> = ({total_data, onChange}) => {
 };
 
 export default Pagination;
+
+// /* Old Flow */
+// /* {currentPage - 2 >= 1 && (
+// 				<PaginationButton value={currentPage - 2} onClickHandler={() => handlePageChange(currentPage - 2)} />
+// 			)}
+// 			{currentPage - 1 >= 1 && (
+// 				<PaginationButton value={currentPage - 1} onClickHandler={() => handlePageChange(currentPage - 1)} />
+// 			)}
+
+// 			<PaginationButton value={currentPage} active={true} onClickHandler={() => handlePageChange(currentPage)} />
+
+// 			{currentPage + 1 <= totalPages && (
+// 				<PaginationButton value={currentPage + 1} onClickHandler={() => handlePageChange(currentPage + 1)} />
+// 			)}
+// 			{currentPage + 2 <= totalPages && (
+// 				<PaginationButton value={currentPage + 2} onClickHandler={() => handlePageChange(currentPage + 2)} />
+// 			)} */
